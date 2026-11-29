@@ -186,6 +186,8 @@ function applyAppChange(s, c) {
     case 'settings': Object.assign(s, c.set); return true
     case 'rename': s.exNames = { ...(s.exNames || {}), [c.id]: c.name }; return true
     case 'start': return true   // the view starts it: it needs the session code and a page change
+    // from the panel's inbox: appended to the routine, never twice
+    case 'add-ex': { const r = (s.routines || []).find(x => x.id === c.id); if (r) for (const e of c.ex || []) if (!(r.ex || []).some(x => x.id === e.id)) (r.ex || (r.ex = [])).push(e); return true }
     default: return false
   }
   ws.sort(byDay)

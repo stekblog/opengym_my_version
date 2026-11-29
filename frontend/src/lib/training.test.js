@@ -211,3 +211,13 @@ describe('applyCoachChanges on the rest of the app', () => {
     expect(s.restSec).toBe(120); expect(s.exNames['0025']).toBe('Panca')
   })
 })
+
+describe('add-ex from the panel inbox', () => {
+  it('appends to the routine, never twice', () => {
+    const s = { routines: [{ id: 'r1', name: 'A', ex: [{ id: 'x', ph: 'forza' }] }], customEx: [] }
+    const c = [{ op: 'add-ex', id: 'r1', ex: [{ id: 'x', ph: 'rin' }, { id: 'c_new', ph: 'rin' }], newEx: [{ id: 'c_new', n: 'New' }] }]
+    applyCoachChanges(s, c); applyCoachChanges(s, c)
+    expect(s.routines[0].ex.map(e => e.id)).toEqual(['x', 'c_new'])
+    expect(s.customEx.length).toBe(1)
+  })
+})

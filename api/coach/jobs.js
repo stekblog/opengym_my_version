@@ -256,6 +256,34 @@ export function resolveChanges(S, list) {
   return out;
 }
 
+/* ---------- the panel's inbox (29/11/2026) ----------
+ * The homelab panel (its Corpo section) drops the exercises he keeps there into DATA/inbox-<uid>.json:
+ * [{key, scheda, fase, esercizi: [{nome, serie, rip}], da}]. Same deal as the coach: resolved here,
+ * appended by the app (only the client writes the synced state), then acked by key. */
+const inboxFile = uid => path.join(DATA, 'inbox-' + safe(uid) + '.json');
+export function inboxChanges(uid) {
+  const S = readState(uid), items = readJSON(inboxFile(uid), []);
+  if (!S || !Array.isArray(items)) return { changes: [], keys: [] };
+  const changes = [];
+  for (const it of items) {
+    const r = (S.routines || []).find(x => x.id === it?.scheda);
+    if (!r) continue;   // a routine deleted meanwhile: the item is dropped with the ack
+    const fresh = [], ph = PHASES.has(it.fase) ? it.fase : 'forza';
+    const ex = (Array.isArray(it.esercizi) ? it.esercizi.slice(0, 12) : []).map(e => {
+      const id = exerciseFor(S, e || {}, fresh);
+      if (ph === 'stretch') { const f = fresh.find(x => x.id === id); if (f) f.kind = 'time'; }
+      return id && { id, ph, sets: int(e.serie, 1, 10, ph === 'stretch' ? 1 : 3), reps: int(e.rip, 1, 600, ph === 'stretch' ? 30 : 10), weight: null };
+    }).filter((e, i, a) => e && a.findIndex(x => x.id === e.id) === i);
+    if (ex.length) changes.push({ op: 'add-ex', id: r.id, name: r.name, ph, ex, ...(fresh.length ? { newEx: fresh } : {}), da: String(it.da || '').slice(0, 120) });
+  }
+  return { changes, keys: items.map(i => i?.key).filter(Boolean) };
+}
+export function inboxAck(uid, keys) {
+  const done = new Set(Array.isArray(keys) ? keys : []);
+  const left = readJSON(inboxFile(uid), []).filter(i => !done.has(i?.key));
+  if (left.length) writeJSON(inboxFile(uid), left); else fs.rmSync(inboxFile(uid), { force: true });
+}
+
 /* ---------- the coach acting on the rest of the app ----------
  * Same deal as the routines: checked and resolved here, applied by the app. Ops the app knows:
  * workout-add / workout-edit / workout-delete, weight / weight-delete, settings, rename, start. */

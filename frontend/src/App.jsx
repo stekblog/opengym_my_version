@@ -19,6 +19,7 @@ import Choose from './views/Choose.jsx'
 import WorkoutDetail from './views/WorkoutDetail.jsx'
 import Coach from './views/Coach.jsx'
 import Settings from './views/Settings.jsx'
+import { pullInbox } from './lib/inbox.js'
 import { RoutinePage } from './views/Routines.jsx'
 
 function Shell() {
@@ -74,6 +75,11 @@ function Shell() {
 
 export default function App() {
   const boot = useStore(s => s.boot)
-  useEffect(() => { boot() }, [boot])
+  useEffect(() => {
+    boot().then(pullInbox)
+    const back = () => document.visibilityState === 'visible' && pullInbox()
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [boot])
   return <HashRouter><Shell /></HashRouter>
 }

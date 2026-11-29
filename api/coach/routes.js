@@ -68,6 +68,17 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       json(res, 200, { name: jobs.saveFile(u.id, name, buf), files: jobs.listFiles(u.id) });
     },
 
+    // What the homelab panel left for him (exercises kept in its Corpo section): the app appends them, then acks.
+    'GET /api/inbox': async (req, res) => {
+      const u = user(req, res); if (!u) return;
+      json(res, 200, jobs.inboxChanges(u.id));
+    },
+    'POST /api/inbox/ack': async (req, res) => {
+      const u = user(req, res); if (!u) return;
+      jobs.inboxAck(u.id, (await readBody(req)).keys);
+      json(res, 200, { ok: true });
+    },
+
     // Opens one of his PDFs in the browser (a plain link: the session cookie comes along).
     'GET /api/coach/file': async (req, res) => {
       const u = user(req, res); if (!u) return;
